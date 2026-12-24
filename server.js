@@ -9,7 +9,6 @@ import userRouter from "./routes/userRoute.js";
 
 const app = express();
 
-connectDB();
 connectCloudinary();
 
 app.use(express.json());
@@ -23,6 +22,21 @@ app.use(
     credentials: true,
   }),
 );
+
+// Vercel can pause or replace this server at any time, so make sure the database
+// is connected before each API request instead of only once at startup.
+app.use("/api", async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error("Database connection failed:", error);
+    res.json({
+      success: false,
+      message: "Cannot connect to the database. Please try again shortly.",
+    });
+  }
+});
 
 app.use("/api/admin", adminRouter);
 app.use("/api/doctor", doctorRouter);
